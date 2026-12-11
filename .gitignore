@@ -1,0 +1,22 @@
+# Django
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+db.sqlite3
+static_collected/
+media/*
+!media/founders/
+media/founders/*
+!media/founders/founder-wong-xiaping.jpg
+!media/founders/founder-michael-franklin.jpg
+!media/founders/founder-esther-wairimu.jpg
+!media/partners/
+media/partners/*
+!media/partners/partner-african-union.jpg
+!media/partners/partner-usaid.jpg
+!media/partners/partner-kenya-red-cross.jpg
+!media/partners/partner-unicef.jpg
+*.log

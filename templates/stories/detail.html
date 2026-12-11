@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}{{ story.title }} · WORLD LOVE{% endblock %}
+{% block content %}
+<article class="auth-card story-detail"><a class="story-back" href="{% url 'home' %}#stories">← Stories of hope</a>{% if story.photograph %}<img src="{{ story.photograph.url }}" alt="{{ story.title }}">{% endif %}<span class="auth-kicker">{{ story.published_at|date:'j F Y' }}</span><h1>{{ story.title }}</h1><p class="story-excerpt">{{ story.excerpt }}</p><div class="story-detail-body">{{ story.body|linebreaks }}</div></article>
+{% endblock %}

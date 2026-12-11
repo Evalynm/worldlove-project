@@ -1,0 +1,28 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<div id="content-main">
+  <h1>WORLD LOVE operations</h1>
+  <p>Totals below come from database records. Donations include only Safaricom verified payments.</p>
+  <div class="wl-admin-stats">
+    <article><span>Verified donations</span><strong>KES {{ donation_total|floatformat:0 }}</strong><small>{{ donation_count }} successful payments</small></article>
+    <article><span>Pending payments</span><strong>{{ pending_donations }}</strong><small>Awaiting Safaricom confirmation</small></article>
+    <article><span>Active campaigns</span><strong>{{ campaign_count }}</strong><small>Currently listed as active</small></article>
+    <article><span>New volunteer applications</span><strong>{{ new_volunteers }}</strong><small>Awaiting review</small></article>
+    <article><span>New contact enquiries</span><strong>{{ new_enquiries }}</strong><small>Awaiting review</small></article>
+    <article><span>Partner enquiries</span><strong>{{ new_partner_inquiries }}</strong><small>Awaiting review</small></article>
+    <article><span>Approved partners</span><strong>{{ approved_partners }}</strong><small>Visible on the public site</small></article>
+    <article><span>Published stories</span><strong>{{ published_stories }}</strong><small>Visible on the public site</small></article>
+  </div>
+  <p class="wl-admin-links"><a class="button" href="{% url 'admin:index' %}">Manage records in Django Admin</a></p>
+</div>
+<style>
+.wl-admin-nav { display: inline-block; padding: 8px 14px; }
+.wl-admin-nav a { color: #f5d878; font-weight: 700; }
+.wl-admin-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 14px; margin: 24px 0; }
+.wl-admin-stats article { display: grid; gap: 8px; padding: 19px; border: 1px solid #d7e5ef; border-radius: 8px; background: #f7fbfe; }
+.wl-admin-stats span { color: #48657d; font-size: 12px; font-weight: 700; }
+.wl-admin-stats strong { color: #092f5c; font-size: 27px; }
+.wl-admin-stats small { color: #71869a; }
+.wl-admin-links .button { display: inline-block; padding: 11px 16px; border-radius: 24px; background: #f5a623; color: #092f5c; font-weight: 700; text-decoration: none; }
+</style>
+{% endblock %}

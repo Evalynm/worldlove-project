@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Sign in · WORLD LOVE{% endblock %}
+{% block content %}
+<section class="auth-card"><span class="auth-kicker">WELCOME BACK</span><h1>Sign in</h1><p>Access your WORLD LOVE account.</p><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button class="button button-orange" type="submit">Sign in <span aria-hidden="true">→</span></button></form><p class="auth-switch">New to WORLD LOVE? <a href="{% url 'register' %}">Create an account</a>.</p></section>
+{% endblock %}

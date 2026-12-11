@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07396d">
+  <title>{% block title %}WORLD LOVE{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'css/reference.css' %}">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+<body>
+  <header class="auth-header"><a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">♥</span><span class="brand-name">WORLD<span>LOVE</span><small>LOVE HAS NO BORDERS</small></span></a><nav aria-label="Account navigation"><a href="{% url 'home' %}">Home</a><a href="{% url 'policies' %}">Policies</a></nav></header>
+  <main class="auth-main">
+    {% if messages %}<div class="auth-messages" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="auth-footer">WORLD LOVE · Love Has No Borders.</footer>
+</body>
+</html>

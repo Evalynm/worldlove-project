@@ -1,0 +1,42 @@
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+class Donation(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending payment"
+        SUCCEEDED = "succeeded", "Verified successful"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    campaign = models.ForeignKey(
+        "campaigns.Campaign", on_delete=models.PROTECT, related_name="donations", null=True, blank=True
+    )
+    donor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="donations", null=True, blank=True
+    )
+    donor_name = models.CharField(max_length=160)
+    donor_email = models.EmailField(blank=True)
+    phone_number = models.CharField(max_length=24)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))])
+    currency = models.CharField(max_length=3, default="KES", editable=False)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
+    checkout_request_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    merchant_request_id = models.CharField(max_length=80, blank=True)
+    mpesa_receipt = models.CharField(max_length=32, unique=True, null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=("status", "created_at"))]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gte=Decimal("1.00")), name="donation_amount_minimum"),
+        ]
+
+    def __str__(self):
+        return f"KES {self.amount} · {self.donor_name} ({self.get_status_display()})"

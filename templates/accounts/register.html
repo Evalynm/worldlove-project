@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Create an account · WORLD LOVE{% endblock %}
+{% block content %}
+<section class="auth-card"><span class="auth-kicker">BE PART OF IT</span><h1>Create your account</h1><p>Save your contact details for volunteer applications and donation history.</p><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button class="button button-orange" type="submit">Create account <span aria-hidden="true">→</span></button></form><p class="auth-switch">Already registered? <a href="{% url 'login' %}">Sign in</a>.</p></section>
+{% endblock %}
