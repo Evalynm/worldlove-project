@@ -1,9 +1,12 @@
+import csv
+
 from django.contrib import admin
 from django.contrib import messages
 from django.db import transaction
+from django.http import HttpResponse
 from django.utils import timezone
 
-from .models import Donation
+from .models import Donation, MpesaCallbackEvent
 
 
 @admin.register(Donation)
@@ -15,7 +18,7 @@ class DonationAdmin(admin.ModelAdmin):
     search_fields = (
         "donor_name", "donor_email", "phone_number", "transaction_reference", "mpesa_receipt", "checkout_request_id"
     )
-    actions = ("verify_manual_payments", "reject_manual_payments")
+    actions = ("verify_manual_payments", "reject_manual_payments", "export_selected_csv")
     readonly_fields = (
         "campaign",
         "donor",
@@ -45,6 +48,57 @@ class DonationAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    @admin.action(description="Export selected donations as CSV", permissions=("view",))
+    def export_selected_csv(self, request, queryset):
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="world-love-donations.csv"'
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow(
+            (
+                "Donor name",
+                "Donor email",
+                "Phone number",
+                "Amount",
+                "Currency",
+                "Payment method",
+                "Transaction reference",
+                "M-Pesa receipt",
+                "Status",
+                "Campaign",
+                "Created at",
+                "Verified at",
+                "Verified by",
+            )
+        )
+
+        def safe_cell(value):
+            text = str(value or "")
+            if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+                return f"'{text}"
+            return text
+
+        for donation in queryset.select_related("campaign", "verified_by").iterator():
+            writer.writerow(
+                safe_cell(value)
+                for value in (
+                    donation.donor_name,
+                    donation.donor_email,
+                    donation.phone_number,
+                    donation.amount,
+                    donation.currency,
+                    donation.get_payment_method_display(),
+                    donation.transaction_reference,
+                    donation.mpesa_receipt,
+                    donation.get_status_display(),
+                    donation.campaign.title if donation.campaign_id else "",
+                    donation.created_at.isoformat(),
+                    donation.verified_at.isoformat() if donation.verified_at else "",
+                    donation.verified_by.get_username() if donation.verified_by_id else "",
+                )
+            )
+        return response
+
     @admin.action(description="Verify selected manual M-Pesa payments")
     def verify_manual_payments(self, request, queryset):
         verified = 0
@@ -71,3 +125,28 @@ class DonationAdmin(admin.ModelAdmin):
             status=Donation.Status.PENDING,
         ).update(status=Donation.Status.FAILED, updated_at=timezone.now())
         self.message_user(request, f"Marked {failed} manual payment(s) as failed.", messages.SUCCESS)
+
+
+@admin.register(MpesaCallbackEvent)
+class MpesaCallbackEventAdmin(admin.ModelAdmin):
+    list_display = (
+        "received_at",
+        "checkout_request_id",
+        "callback_result_code",
+        "outcome",
+        "donation",
+        "detail",
+    )
+    list_filter = ("outcome", "received_at")
+    search_fields = ("checkout_request_id", "merchant_request_id", "callback_result_code", "detail")
+    date_hierarchy = "received_at"
+    readonly_fields = tuple(field.name for field in MpesaCallbackEvent._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

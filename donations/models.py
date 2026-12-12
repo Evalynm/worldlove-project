@@ -54,3 +54,28 @@ class Donation(models.Model):
 
     def __str__(self):
         return f"KES {self.amount} · {self.donor_name} ({self.get_status_display()})"
+
+
+class MpesaCallbackEvent(models.Model):
+    class Outcome(models.TextChoices):
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        DEFERRED = "deferred", "Deferred for verification"
+
+    donation = models.ForeignKey(
+        Donation, on_delete=models.SET_NULL, related_name="callback_events", null=True, blank=True
+    )
+    checkout_request_id = models.CharField(max_length=80, blank=True, db_index=True)
+    merchant_request_id = models.CharField(max_length=80, blank=True)
+    callback_result_code = models.CharField(max_length=12, blank=True)
+    outcome = models.CharField(max_length=12, choices=Outcome.choices, db_index=True)
+    detail = models.CharField(max_length=255, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-received_at",)
+        indexes = [models.Index(fields=("outcome", "received_at"))]
+
+    def __str__(self):
+        request_id = self.checkout_request_id or "Unknown request"
+        return f"{request_id} - {self.get_outcome_display()}"

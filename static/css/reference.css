@@ -1206,6 +1206,8 @@ body { background: var(--white); color: var(--ink); }
 .founders-section .founder-message h3 { margin: 5px 0 7px; font-size: 20px; }
 .founders-section .founder-shared-promise { font-size: 12px; line-height: 1.6; }
 .contact-whatsapp, .contact-email { color: #0875c9; font-weight: 700; text-decoration: underline; text-decoration-color: rgba(245,195,66,.8); text-underline-offset: 3px; }
+.contact-whatsapp, .contact-email { display: inline-flex; align-items: center; gap: .4rem; vertical-align: middle; }
+.contact-whatsapp-icon, .contact-email-icon { display: block; width: 1.5rem; height: 1.5rem; flex: 0 0 auto; object-fit: contain; }
 .contact-whatsapp:hover, .contact-whatsapp:focus-visible, .contact-email:hover, .contact-email:focus-visible { color: #075da5; }
 @media (max-width: 650px) {
   .founders-section { padding: 40px 0 38px; }

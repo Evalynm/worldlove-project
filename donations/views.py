@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from core.request_data import InvalidPayload, request_data
 
 from .forms import DonationForm
-from .models import Donation
+from .models import Donation, MpesaCallbackEvent
 from .mpesa import DarajaError, is_configured, query_stk_status, start_stk_push
 
 logger = logging.getLogger(__name__)
@@ -85,22 +85,60 @@ def create_donation(request):
 @csrf_exempt
 @require_POST
 def mpesa_callback(request):
+    checkout_id = ""
+    merchant_id = ""
+    callback_code = ""
     try:
         payload = json.loads(request.body or b"{}")
         callback = payload["Body"]["stkCallback"]
         checkout_id = callback["CheckoutRequestID"]
         merchant_id = callback.get("MerchantRequestID", "")
+        callback_code = str(callback.get("ResultCode", ""))
     except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError):
+        MpesaCallbackEvent.objects.create(
+            checkout_request_id=str(checkout_id)[:80],
+            merchant_request_id=str(merchant_id)[:80],
+            callback_result_code=callback_code[:12],
+            outcome=MpesaCallbackEvent.Outcome.REJECTED,
+            detail="Invalid callback payload.",
+        )
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Invalid callback payload."}, status=400)
+
+    checkout_id = str(checkout_id)[:80]
+    merchant_id = str(merchant_id)[:80]
+    callback_code = callback_code[:12]
 
     try:
         donation = Donation.objects.get(checkout_request_id=checkout_id)
     except Donation.DoesNotExist:
+        MpesaCallbackEvent.objects.create(
+            checkout_request_id=checkout_id,
+            merchant_request_id=merchant_id,
+            callback_result_code=callback_code,
+            outcome=MpesaCallbackEvent.Outcome.REJECTED,
+            detail="Unknown payment request.",
+        )
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Unknown payment request."}, status=404)
 
     if donation.merchant_request_id and merchant_id != donation.merchant_request_id:
+        MpesaCallbackEvent.objects.create(
+            donation=donation,
+            checkout_request_id=checkout_id,
+            merchant_request_id=merchant_id,
+            callback_result_code=callback_code,
+            outcome=MpesaCallbackEvent.Outcome.REJECTED,
+            detail="Payment request mismatch.",
+        )
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Payment request mismatch."}, status=400)
     if donation.status in (Donation.Status.SUCCEEDED, Donation.Status.FAILED, Donation.Status.CANCELLED):
+        MpesaCallbackEvent.objects.create(
+            donation=donation,
+            checkout_request_id=checkout_id,
+            merchant_request_id=merchant_id,
+            callback_result_code=callback_code,
+            outcome=MpesaCallbackEvent.Outcome.ACCEPTED,
+            detail="Already processed.",
+        )
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Already processed."})
 
     try:
@@ -112,21 +150,30 @@ def mpesa_callback(request):
         if not verified_code or verified_code != callback_code:
             raise DarajaError("Safaricom payment status is not yet confirmed.")
 
+        outcome_detail = "Safaricom confirmed an unsuccessful payment."
         with transaction.atomic():
             donation = Donation.objects.select_for_update().get(pk=donation.pk)
-            if donation.status == Donation.Status.SUCCEEDED:
-                return JsonResponse({"ResultCode": 0, "ResultDesc": "Already processed."})
-            if verified_code != "0":
+            if donation.status in (Donation.Status.SUCCEEDED, Donation.Status.FAILED, Donation.Status.CANCELLED):
+                outcome_detail = "Already processed."
+            elif verified_code != "0":
                 donation.status = (
                     Donation.Status.CANCELLED if verified_code == "1032" else Donation.Status.FAILED
                 )
                 donation.save(update_fields=("status", "updated_at"))
             else:
-                metadata = callback.get("CallbackMetadata", {}).get("Item", [])
+                callback_metadata = callback.get("CallbackMetadata") or {}
+                if not isinstance(callback_metadata, dict):
+                    raise DarajaError("Safaricom's successful payment callback was incomplete.")
+                metadata = callback_metadata.get("Item", [])
+                if not isinstance(metadata, list):
+                    raise DarajaError("Safaricom's successful payment callback was incomplete.")
                 values = {item.get("Name"): item.get("Value") for item in metadata if isinstance(item, dict)}
                 try:
                     paid_amount = Decimal(str(values["Amount"]))
-                    receipt = str(values["MpesaReceiptNumber"]).strip().upper()
+                    receipt_value = values["MpesaReceiptNumber"]
+                    if not isinstance(receipt_value, str):
+                        raise TypeError
+                    receipt = receipt_value.strip().upper()
                     paid_phone = str(values["PhoneNumber"])
                 except (KeyError, InvalidOperation, TypeError):
                     raise DarajaError("Safaricom's successful payment callback was incomplete.")
@@ -140,13 +187,38 @@ def mpesa_callback(request):
                 donation.save(
                     update_fields=("status", "mpesa_receipt", "transaction_reference", "verified_at", "updated_at")
                 )
+                outcome_detail = "Safaricom payment confirmed and matched to this donation."
     except IntegrityError:
         logger.warning("Duplicate M-Pesa receipt rejected for checkout %s", checkout_id)
+        MpesaCallbackEvent.objects.create(
+            donation=donation,
+            checkout_request_id=checkout_id,
+            merchant_request_id=merchant_id,
+            callback_result_code=callback_code,
+            outcome=MpesaCallbackEvent.Outcome.REJECTED,
+            detail="Receipt has already been recorded.",
+        )
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Receipt has already been recorded."}, status=409)
     except DarajaError as exc:
         logger.warning("M-Pesa callback verification deferred for checkout %s: %s", checkout_id, exc)
+        MpesaCallbackEvent.objects.create(
+            donation=donation,
+            checkout_request_id=checkout_id,
+            merchant_request_id=merchant_id,
+            callback_result_code=callback_code,
+            outcome=MpesaCallbackEvent.Outcome.DEFERRED,
+            detail=str(exc)[:255],
+        )
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Payment verification is pending."}, status=503)
 
+    MpesaCallbackEvent.objects.create(
+        donation=donation,
+        checkout_request_id=checkout_id,
+        merchant_request_id=merchant_id,
+        callback_result_code=callback_code,
+        outcome=MpesaCallbackEvent.Outcome.ACCEPTED,
+        detail=outcome_detail,
+    )
     return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted."})
 
 

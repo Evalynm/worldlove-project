@@ -1,29 +1,114 @@
-{% extends 'admin/base_site.html' %}
-{% block content %}
-<div id="content-main">
-  <h1>WORLD LOVE operations</h1>
-  <p>Totals below come from database records. Donations include only Safaricom verified payments.</p>
-  <div class="wl-admin-stats">
-    <article><span>Verified donations</span><strong>KES {{ donation_total|floatformat:0 }}</strong><small>{{ donation_count }} successful payments</small></article>
-    <article><span>Pending payments</span><strong>{{ pending_donations }}</strong><small>Awaiting Safaricom confirmation</small></article>
-    <article><span>Failed payments</span><strong>{{ failed_donations }}</strong><small>Not included in verified totals</small></article>
-    <article><span>Active campaigns</span><strong>{{ campaign_count }}</strong><small>Currently listed as active</small></article>
-    <article><span>New volunteer applications</span><strong>{{ new_volunteers }}</strong><small>Awaiting review</small></article>
-    <article><span>New contact enquiries</span><strong>{{ new_enquiries }}</strong><small>Awaiting review</small></article>
-    <article><span>Partner enquiries</span><strong>{{ new_partner_inquiries }}</strong><small>Awaiting review</small></article>
-    <article><span>Approved partners</span><strong>{{ approved_partners }}</strong><small>Visible on the public site</small></article>
-    <article><span>Published stories</span><strong>{{ published_stories }}</strong><small>Visible on the public site</small></article>
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092f5c">
+  <title>Operations dashboard | WORLD LOVE</title>
+  <link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">
+  <script src="{% static 'js/admin-dashboard.js' %}" defer></script>
+</head>
+<body class="dashboard-body">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar" id="dashboard-sidebar" aria-label="Administration navigation">
+      <a class="dashboard-brand" href="{% url 'admin_dashboard' %}">
+        <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 32S6 23.6 6 14a7.6 7.6 0 0 1 14-4 7.6 7.6 0 0 1 14 4c0 9.6-14 18-14 18Z"/><path d="M11.4 24.7c2.6-3.1 5.4-4.1 8.6-4.1s6 1 8.6 4.1M20 20.5v8"/></svg></span>
+        <span>WORLD <strong>LOVE</strong><small>ADMINISTRATION</small></span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="dashboard-nav">
+        <a class="dashboard-nav-link is-active" href="{% url 'admin_dashboard' %}" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:donations_donation_changelist' %}"><span class="nav-icon" aria-hidden="true">♡</span> Donations</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:donations_mpesacallbackevent_changelist' %}"><span class="nav-icon" aria-hidden="true">↻</span> M-Pesa callbacks</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:campaigns_campaign_changelist' %}"><span class="nav-icon" aria-hidden="true">◷</span> Campaigns</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:auth_user_changelist' %}"><span class="nav-icon" aria-hidden="true">♙</span> Donor accounts</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:volunteers_volunteerapplication_changelist' %}"><span class="nav-icon" aria-hidden="true">✳</span> Volunteers{% if pending_volunteers %}<span class="nav-count">{{ pending_volunteers }}</span>{% endif %}</a>
+      </nav>
+
+      <div class="sidebar-label">ORGANIZATION</div>
+      <nav class="dashboard-nav">
+        <a class="dashboard-nav-link" href="{% url 'admin:partners_partner_changelist' %}"><span class="nav-icon" aria-hidden="true">⌘</span> Partners</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:core_founder_changelist' %}"><span class="nav-icon" aria-hidden="true">◉</span> Founders</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:stories_story_changelist' %}"><span class="nav-icon" aria-hidden="true">▤</span> Stories</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:contact_enquiry_changelist' %}"><span class="nav-icon" aria-hidden="true">✉</span> Enquiries</a>
+        <a class="dashboard-nav-link" href="{% url 'admin:partners_partnerinquiry_changelist' %}"><span class="nav-icon" aria-hidden="true">↗</span> Partner enquiries</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-help"><span class="help-mark">♥</span><strong>Care, guided by data.</strong><p>Every record here comes from WORLD LOVE's database.</p></div>
+        <a class="sidebar-public-link" href="{% url 'home' %}" target="_blank" rel="noopener">View public website <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <main class="dashboard-main">
+      <header class="dashboard-topbar">
+        <button class="mobile-menu-button" type="button" aria-expanded="false" aria-controls="dashboard-sidebar" aria-label="Open dashboard navigation"><span></span><span></span><span></span></button>
+        <div class="topbar-location"><span>Workspace</span><span aria-hidden="true">/</span><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <a class="notification-link" href="#review-queues" aria-label="{{ notification_count }} records need attention">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            <span>Notifications</span>{% if notification_count %}<b>{{ notification_count }}</b>{% endif %}
+          </a>
+          <div class="profile-chip"><span class="profile-avatar">{{ request.user.get_username|slice:":1"|upper }}</span><span class="profile-name">{{ request.user.get_full_name|default:request.user.get_username }}<small>Administrator</small></span></div>
+          <form class="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <section class="welcome-row">
+          <div><div class="eyebrow">WORLD LOVE OPERATIONS</div><h1>Good day, {{ request.user.first_name|default:request.user.get_username }}.</h1><p>Here is the latest overview of your organization's work.</p></div>
+          <div class="today-chip"><span class="today-dot"></span>{{ today|date:"l, j F Y" }}</div>
+        </section>
+
+        <section class="stat-grid" aria-label="Organization statistics">
+          <article class="stat-card stat-card-highlight"><div class="stat-card-top"><span class="stat-icon">KES</span><span class="stat-caption">VERIFIED GIVING</span></div><strong>KSh {{ donation_total|floatformat:0 }}</strong><span class="stat-label">Total amount raised</span><a href="{% url 'admin:donations_donation_changelist' %}">View donations <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon">♡</span><span class="stat-caption">ALL TIME</span></div><strong>{{ donation_count }}</strong><span class="stat-label">Successful donations</span><a href="{% url 'admin:donations_donation_changelist' %}">View donations <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon">♙</span><span class="stat-caption">ACCOUNTS</span></div><strong>{{ registered_donors }}</strong><span class="stat-label">Registered donors</span><a href="{% url 'admin:auth_user_changelist' %}">View accounts <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon">◷</span><span class="stat-caption">FUNDRAISING</span></div><strong>{{ campaign_count }}</strong><span class="stat-label">Active campaigns</span><a href="{% url 'admin:campaigns_campaign_changelist' %}">Manage campaigns <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon">✳</span><span class="stat-caption">COMMUNITY</span></div><strong>{{ total_volunteers }}</strong><span class="stat-label">Approved volunteers</span><a href="{% url 'admin:volunteers_volunteerapplication_changelist' %}">View volunteers <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon stat-icon-warm">!</span><span class="stat-caption">NEEDS REVIEW</span></div><strong>{{ pending_volunteers }}</strong><span class="stat-label">Pending applications</span><a href="{% url 'admin:volunteers_volunteerapplication_changelist' %}">Review applications <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon stat-icon-green">✓</span><span class="stat-caption">M-PESA</span></div><strong>{{ mpesa_success_count }}</strong><span class="stat-label">Successful M-Pesa payments</span><a href="{% url 'admin:donations_donation_changelist' %}">View transactions <span aria-hidden="true">→</span></a></article>
+          <article class="stat-card"><div class="stat-card-top"><span class="stat-icon stat-icon-warm">…</span><span class="stat-caption">AWAITING PAYMENT</span></div><strong>{{ pending_donations }}</strong><span class="stat-label">Pending payments</span><a href="{% url 'admin:donations_donation_changelist' %}">Review payments <span aria-hidden="true">→</span></a></article>
+        </section>
+
+        <section class="review-queue-grid" id="review-queues" aria-label="Records that need review">
+          <a class="review-queue" href="{% url 'admin:donations_donation_changelist' %}"><span class="queue-icon queue-icon-orange">…</span><span><strong>{{ pending_donations }} pending</strong><small>Payments awaiting confirmation</small></span><b aria-hidden="true">→</b></a>
+          <a class="review-queue" href="{% url 'admin:volunteers_volunteerapplication_changelist' %}"><span class="queue-icon queue-icon-blue">✳</span><span><strong>{{ pending_volunteers }} pending</strong><small>Volunteer applications</small></span><b aria-hidden="true">→</b></a>
+          <a class="review-queue" href="{% url 'admin:contact_enquiry_changelist' %}"><span class="queue-icon queue-icon-green">✉</span><span><strong>{{ new_enquiries }} new</strong><small>Contact enquiries</small></span><b aria-hidden="true">→</b></a>
+          <a class="review-queue" href="{% url 'admin:partners_partnerinquiry_changelist' %}"><span class="queue-icon queue-icon-purple">↗</span><span><strong>{{ new_partner_inquiries }} new</strong><small>Partner enquiries</small></span><b aria-hidden="true">→</b></a>
+        </section>
+
+        <section class="dashboard-panel fundraising-panel" aria-labelledby="fundraising-title">
+          <div class="panel-heading"><div><span class="panel-kicker">FUNDRAISING PERFORMANCE</span><h2 id="fundraising-title">Verified donations</h2><p>Monthly totals for the last six months</p></div><a class="panel-link" href="{% url 'admin:donations_donation_changelist' %}">All donations <span aria-hidden="true">→</span></a></div>
+          <div class="fundraising-chart" role="img" aria-label="Bar chart of monthly verified donation amounts in Kenyan shillings">
+            {% for month in monthly_fundraising %}<div class="chart-month" title="{{ month.label }}: KSh {{ month.total|floatformat:0 }}, {{ month.donations }} donations"><div class="chart-amount">{% if month.total %}{{ month.total|floatformat:0 }}{% else %}—{% endif %}</div><div class="chart-track"><div class="chart-bar" style="height: {{ month.height }}%"></div></div><span class="chart-month-label">{{ month.label }}</span></div>{% endfor %}
+          </div>
+          <div class="chart-legend"><span><i></i> Verified donations</span><span>Amounts in KSh</span></div>
+        </section>
+
+        <div class="dashboard-lower-grid">
+          <section class="dashboard-panel table-panel" aria-labelledby="donations-title">
+            <div class="panel-heading"><div><span class="panel-kicker">LATEST SUPPORT</span><h2 id="donations-title">Recent donations</h2></div><a class="panel-link" href="{% url 'admin:donations_donation_changelist' %}">View all <span aria-hidden="true">→</span></a></div>
+            {% if recent_donations %}<div class="table-scroll"><table><thead><tr><th>Donor</th><th>Campaign</th><th>Amount</th><th>Status</th></tr></thead><tbody>{% for donation in recent_donations %}<tr><td><strong>{{ donation.donor_name }}</strong><small>{{ donation.created_at|date:"j M, H:i" }}</small></td><td>{{ donation.campaign.title|default:"General fund" }}</td><td class="amount-cell">KSh {{ donation.amount|floatformat:0 }}</td><td><span class="status-pill status-{{ donation.status }}">{{ donation.get_status_display }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><span>♡</span><strong>No donations recorded yet</strong><p>New donations will appear here as they are received.</p></div>{% endif %}
+          </section>
+
+          <section class="dashboard-panel registrations-panel" aria-labelledby="registrations-title">
+            <div class="panel-heading"><div><span class="panel-kicker">COMMUNITY</span><h2 id="registrations-title">Recent registrations</h2></div><a class="panel-link" href="{% url 'admin:auth_user_changelist' %}">All accounts <span aria-hidden="true">→</span></a></div>
+            {% if recent_registrations %}<ul class="registration-list">{% for account in recent_registrations %}<li><span class="registration-avatar">{{ account.get_username|slice:":1"|upper }}</span><span class="registration-copy"><strong>{{ account.get_full_name|default:account.get_username }}</strong><small>{{ account.email|default:"No email provided" }}</small></span><time>{{ account.date_joined|date:"j M" }}</time></li>{% endfor %}</ul>{% else %}<div class="empty-state"><span>♙</span><strong>No accounts yet</strong><p>New registrations will appear here.</p></div>{% endif %}
+          </section>
+        </div>
+
+        <section class="dashboard-panel activity-panel" aria-labelledby="activity-title">
+          <div class="panel-heading"><div><span class="panel-kicker">ADMINISTRATION</span><h2 id="activity-title">Recent activity</h2><p>Latest changes made in Django Admin</p></div><a class="panel-link" href="{% url 'admin:index' %}">Open Django Admin <span aria-hidden="true">↗</span></a></div>
+          {% if recent_activities %}<ul class="activity-list">{% for entry in recent_activities %}<li><span class="activity-mark">{% if entry.is_addition %}+{% elif entry.is_deletion %}−{% else %}↻{% endif %}</span><span class="activity-copy"><strong>{{ entry.object_repr }}</strong><small>{{ entry.get_action_flag_display }}{% if entry.user %} by {{ entry.user.get_username }}{% endif %}{% if entry.change_message %} · {{ entry.get_change_message }}{% endif %}</small></span><time>{{ entry.action_time|timesince }} ago</time></li>{% endfor %}</ul>{% else %}<div class="empty-state empty-state-compact"><span>↻</span><strong>No administrative activity recorded yet</strong><p>Changes made through Django Admin will appear here.</p></div>{% endif %}
+        </section>
+
+        <footer class="dashboard-footer"><span>WORLD LOVE · Operations dashboard</span><a href="{% url 'admin:index' %}">Django administration</a></footer>
+      </div>
+    </main>
   </div>
-  <p class="wl-admin-links"><a class="button" href="{% url 'admin:index' %}">Manage records in Django Admin</a></p>
-</div>
-<style>
-.wl-admin-nav { display: inline-block; padding: 8px 14px; }
-.wl-admin-nav a { color: #f5d878; font-weight: 700; }
-.wl-admin-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 14px; margin: 24px 0; }
-.wl-admin-stats article { display: grid; gap: 8px; padding: 19px; border: 1px solid #d7e5ef; border-radius: 8px; background: #f7fbfe; }
-.wl-admin-stats span { color: #48657d; font-size: 12px; font-weight: 700; }
-.wl-admin-stats strong { color: #092f5c; font-size: 27px; }
-.wl-admin-stats small { color: #71869a; }
-.wl-admin-links .button { display: inline-block; padding: 11px 16px; border-radius: 24px; background: #f5a623; color: #092f5c; font-weight: 700; text-decoration: none; }
-</style>
-{% endblock %}
+  <div class="sidebar-scrim" data-close-sidebar></div>
+</body>
+</html>
