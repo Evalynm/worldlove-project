@@ -6,6 +6,7 @@
   <div class="wl-admin-stats">
     <article><span>Verified donations</span><strong>KES {{ donation_total|floatformat:0 }}</strong><small>{{ donation_count }} successful payments</small></article>
     <article><span>Pending payments</span><strong>{{ pending_donations }}</strong><small>Awaiting Safaricom confirmation</small></article>
+    <article><span>Failed payments</span><strong>{{ failed_donations }}</strong><small>Not included in verified totals</small></article>
     <article><span>Active campaigns</span><strong>{{ campaign_count }}</strong><small>Currently listed as active</small></article>
     <article><span>New volunteer applications</span><strong>{{ new_volunteers }}</strong><small>Awaiting review</small></article>
     <article><span>New contact enquiries</span><strong>{{ new_enquiries }}</strong><small>Awaiting review</small></article>

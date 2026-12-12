@@ -17,6 +17,7 @@ def dashboard(request):
         "donation_total": Donation.objects.filter(status=Donation.Status.SUCCEEDED).aggregate(total=Sum("amount"))["total"] or 0,
         "donation_count": Donation.objects.filter(status=Donation.Status.SUCCEEDED).count(),
         "pending_donations": Donation.objects.filter(status=Donation.Status.PENDING).count(),
+        "failed_donations": Donation.objects.filter(status=Donation.Status.FAILED).count(),
         "new_volunteers": VolunteerApplication.objects.filter(status=VolunteerApplication.Status.SUBMITTED).count(),
         "new_enquiries": Enquiry.objects.filter(status=Enquiry.Status.NEW).count(),
         "new_partner_inquiries": PartnerInquiry.objects.filter(status=PartnerInquiry.Status.NEW).count(),

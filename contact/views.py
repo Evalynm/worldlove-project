@@ -1,9 +1,17 @@
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.middleware.csrf import get_token
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
 
 from core.request_data import InvalidPayload, request_data
 
 from .forms import ContactForm
+
+
+@require_GET
+@ensure_csrf_cookie
+def csrf_token(request):
+    return JsonResponse({"csrfToken": get_token(request)})
 
 
 @require_POST
@@ -18,4 +26,7 @@ def submit_enquiry(request):
         return JsonResponse({"ok": False, "errors": form.errors.get_json_data()}, status=400)
 
     form.save()
-    return JsonResponse({"ok": True, "message": "Your message has been sent to WORLD LOVE."}, status=201)
+    return JsonResponse(
+        {"ok": True, "message": "Your message has been saved for WORLD LOVE staff to review."},
+        status=201,
+    )

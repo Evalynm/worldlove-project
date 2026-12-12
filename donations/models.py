@@ -1,4 +1,5 @@
 from decimal import Decimal
+import uuid
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -6,6 +7,11 @@ from django.db import models
 
 
 class Donation(models.Model):
+    class PaymentMethod(models.TextChoices):
+        STK_PUSH = "stk_push", "M-Pesa Express"
+        MANUAL_PAYBILL = "manual_paybill", "Manual Paybill"
+        MANUAL_TILL = "manual_till", "Manual Till"
+
     class Status(models.TextChoices):
         PENDING = "pending", "Pending payment"
         SUCCEEDED = "succeeded", "Verified successful"
@@ -23,11 +29,19 @@ class Donation(models.Model):
     phone_number = models.CharField(max_length=24)
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("1.00"))])
     currency = models.CharField(max_length=3, default="KES", editable=False)
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.STK_PUSH)
+    transaction_reference = models.CharField(max_length=24, unique=True, null=True, blank=True)
+    message = models.TextField(max_length=1000, blank=True)
+    show_in_recent_donations = models.BooleanField(default=False)
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
     checkout_request_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
     merchant_request_id = models.CharField(max_length=80, blank=True)
     mpesa_receipt = models.CharField(max_length=32, unique=True, null=True, blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="verified_donations", null=True, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

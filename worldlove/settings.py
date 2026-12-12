@@ -8,6 +8,9 @@ import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+import pymysql
+
+pymysql.install_as_MySQLdb()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -133,6 +136,8 @@ EMAIL_BACKEND = os.getenv(
     "DJANGO_EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
 )
+# Contact submissions are stored in the database; no email notification is sent yet.
+MESSAGE_DELIVERY_CONFIGURED = False
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "WORLD LOVE <noreply@example.org>")
 
 SESSION_COOKIE_HTTPONLY = True

@@ -5,6 +5,7 @@ import json
 import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 from django.core.cache import cache
 from django.utils import timezone
@@ -22,8 +23,16 @@ def is_configured():
         "DARAJA_PASSKEY",
         "DARAJA_CALLBACK_URL",
     )
-    callback = os.getenv("DARAJA_CALLBACK_URL", "")
-    return all(os.getenv(name) for name in required) and callback.startswith("https://")
+    callback = urlsplit(os.getenv("DARAJA_CALLBACK_URL", ""))
+    environment = os.getenv("DARAJA_ENV", "sandbox").lower()
+    return (
+        all(os.getenv(name) for name in required)
+        and environment in {"sandbox", "production"}
+        and callback.scheme == "https"
+        and bool(callback.netloc)
+        and not callback.username
+        and not callback.password
+    )
 
 
 def _base_url():
@@ -76,11 +85,14 @@ def start_stk_push(donation):
         raise DarajaError("M-Pesa checkout is not configured yet. No payment has been requested.")
     timestamp = _timestamp()
     shortcode = os.environ["DARAJA_SHORTCODE"]
+    transaction_type = os.getenv("DARAJA_TRANSACTION_TYPE", "CustomerPayBillOnline")
+    if transaction_type not in {"CustomerPayBillOnline", "CustomerBuyGoodsOnline"}:
+        raise DarajaError("Set DARAJA_TRANSACTION_TYPE to a supported PayBill or Till transaction type.")
     payload = {
         "BusinessShortCode": shortcode,
         "Password": _password(timestamp),
         "Timestamp": timestamp,
-        "TransactionType": os.getenv("DARAJA_TRANSACTION_TYPE", "CustomerPayBillOnline"),
+        "TransactionType": transaction_type,
         "Amount": int(donation.amount),
         "PartyA": donation.phone_number,
         "PartyB": shortcode,
@@ -96,7 +108,7 @@ def start_stk_push(donation):
         payload=payload,
     )
     checkout_id = response.get("CheckoutRequestID")
-    if response.get("ResponseCode") != "0" or not checkout_id:
+    if str(response.get("ResponseCode")) != "0" or not checkout_id:
         raise DarajaError(response.get("CustomerMessage") or "Safaricom could not start the M-Pesa request.")
     return response
 

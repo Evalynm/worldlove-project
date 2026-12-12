@@ -1,4 +1,5 @@
 import json
+import os
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -34,6 +35,19 @@ class ExistingPageIntegrationTests(TestCase):
         )
         response = self.client.get(reverse("home"))
         self.assertNotContains(response, unapproved.organization_name)
+
+    @patch("core.views.daraja_is_configured", return_value=True)
+    @patch.dict(os.environ, {"MPESA_PAYBILL_NUMBER": "123456", "MPESA_TILL_NUMBER": "654321"})
+    def test_homepage_donation_form_offers_both_mpesa_methods(self, _daraja_ready):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "M-Pesa Express")
+        self.assertContains(response, "Lipa na M-Pesa")
+        self.assertContains(response, "name=\"payment_method\"")
+        self.assertContains(response, "manual-payment-type")
+        self.assertContains(response, "name=\"donor_name\"")
+        self.assertContains(response, "name=\"phone_number\"")
+        self.assertContains(response, "data-amount=\"5000\"")
 
     def test_policies_page_renders_and_links_back_to_home(self):
         response = self.client.get(reverse("policies"))
@@ -141,6 +155,11 @@ class PaymentVerificationTests(TestCase):
         }
         response = self.client.post(reverse("mpesa_callback"), data=json.dumps(payload), content_type="application/json")
         self.assertEqual(response.status_code, 200)
+        duplicate = self.client.post(
+            reverse("mpesa_callback"), data=json.dumps(payload), content_type="application/json"
+        )
+        self.assertEqual(duplicate.status_code, 200)
+        query.assert_called_once_with("ws_CO_test")
         donation.refresh_from_db()
         self.assertEqual(donation.status, Donation.Status.SUCCEEDED)
         self.assertEqual(donation.mpesa_receipt, "RCP123456")
@@ -171,6 +190,33 @@ class PaymentVerificationTests(TestCase):
         )
         self.assertEqual(campaign.verified_total, Decimal("250.00"))
         self.assertEqual(campaign.progress_percent, 25)
+
+    @patch("donations.views.query_stk_status", return_value={"CheckoutRequestID": "ws_CO_cancel", "ResultCode": 1032})
+    def test_cancelled_stk_push_is_not_counted_as_successful(self, _query):
+        donation = Donation.objects.create(
+            donor_name="Donor Example",
+            phone_number="254712345678",
+            amount=Decimal("250.00"),
+            checkout_request_id="ws_CO_cancel",
+            merchant_request_id="merchant-cancel",
+        )
+        payload = {
+            "Body": {
+                "stkCallback": {
+                    "MerchantRequestID": "merchant-cancel",
+                    "CheckoutRequestID": "ws_CO_cancel",
+                    "ResultCode": 1032,
+                    "ResultDesc": "Request cancelled by user",
+                }
+            }
+        }
+        response = self.client.post(
+            reverse("mpesa_callback"), data=json.dumps(payload), content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200)
+        donation.refresh_from_db()
+        self.assertEqual(donation.status, Donation.Status.CANCELLED)
+        self.assertIsNone(donation.verified_at)
 
 
 class AccountsAndStoriesTests(TestCase):

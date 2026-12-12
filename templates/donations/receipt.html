@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Donation status · WORLD LOVE{% endblock %}
+{% block content %}
+<section class="donation-status-page" aria-labelledby="donation-status-title">
+  <div class="donation-status-card" data-status-url="{% url 'donation_status' donation.public_id %}" data-payment-method="{{ donation.payment_method }}" data-status="{{ donation.status }}">
+    {% if donation.status == 'succeeded' %}
+      <span class="donation-status-kicker">PAYMENT CONFIRMED</span>
+      <h1 id="donation-status-title">Thank you for your support.</h1>
+      <p>Your M-Pesa donation has been verified and recorded.</p>
+      <dl class="donation-receipt-details">
+        <div><dt>Donor</dt><dd>{{ donation.donor_name }}</dd></div>
+        <div><dt>Amount</dt><dd>KSh {{ donation.amount|floatformat:0 }}</dd></div>
+        <div><dt>Transaction receipt</dt><dd>{{ donation.mpesa_receipt|default:donation.transaction_reference }}</dd></div>
+        <div><dt>Payment date</dt><dd>{{ donation.verified_at|date:"j M Y, H:i" }}</dd></div>
+        <div><dt>Status</dt><dd>{{ donation.get_status_display }}</dd></div>
+      </dl>
+    {% elif donation.status == 'pending' %}
+      <span class="donation-status-kicker">PAYMENT PENDING</span>
+      <h1 id="donation-status-title">We’re checking your payment.</h1>
+      {% if donation.payment_method == 'stk_push' %}
+        <p id="donation-status-message">Your M-Pesa payment request has been sent. Please check your phone and enter your M-Pesa PIN.</p>
+        <p class="donation-status-note">Keep this page open while Safaricom confirms the payment. Your donation is counted only after verification.</p>
+      {% else %}
+        <p id="donation-status-message">Your payment reference is awaiting staff verification. It will be counted after confirmation.</p>
+        <p class="donation-status-note">Submitted reference: <strong>{{ donation.transaction_reference }}</strong>. This is not a receipt or confirmation of payment.</p>
+      {% endif %}
+    {% else %}
+      <span class="donation-status-kicker">PAYMENT NOT COMPLETED</span>
+      <h1 id="donation-status-title">Your payment could not be completed.</h1>
+      <p id="donation-status-message">Your payment could not be completed. Please try again.</p>
+      <a class="button button-orange" href="{% url 'home' %}#give">Try again</a>
+    {% endif %}
+    <a class="text-link" href="{% url 'home' %}">Return to WORLD LOVE</a>
+  </div>
+</section>
+{% if donation.status == 'pending' and donation.payment_method == 'stk_push' %}
+<script>
+(() => {
+  const card = document.querySelector('.donation-status-card');
+  const message = document.querySelector('#donation-status-message');
+  const poll = async () => {
+    try {
+      const response = await fetch(card.dataset.statusUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) return;
+      const result = await response.json();
+      message.textContent = result.message;
+      if (result.status === 'succeeded' || result.status === 'failed' || result.status === 'cancelled') {
+        window.location.reload();
+        return;
+      }
+    } catch (_) {}
+    window.setTimeout(poll, 5000);
+  };
+  window.setTimeout(poll, 5000);
+})();
+</script>
+{% endif %}
+{% endblock %}
