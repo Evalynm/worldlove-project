@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import render
 from django.utils import timezone
 from django.db.models.functions import TruncMonth
@@ -62,10 +62,14 @@ def dashboard(request):
     new_partner_inquiries = PartnerInquiry.objects.filter(status=PartnerInquiry.Status.NEW).count()
     pending_donations = Donation.objects.filter(status=Donation.Status.PENDING).count()
     donation_total = Donation.objects.filter(status=Donation.Status.SUCCEEDED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    active_campaign_count = Campaign.objects.filter(is_active=True).filter(
+        Q(starts_at__isnull=True) | Q(starts_at__lte=timezone.now()),
+        Q(ends_at__isnull=True) | Q(ends_at__gte=timezone.now()),
+    ).count()
 
     context = {
         "today": today,
-        "campaign_count": Campaign.objects.filter(is_active=True).count(),
+        "campaign_count": active_campaign_count,
         "donation_total": donation_total,
         "donation_count": Donation.objects.filter(status=Donation.Status.SUCCEEDED).count(),
         "registered_donors": Donation.objects.filter(donor__isnull=False).values("donor_id").distinct().count(),

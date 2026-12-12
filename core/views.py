@@ -1,8 +1,9 @@
 import os
 
 from django.conf import settings
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import render
+from django.utils import timezone
 
 from campaigns.models import Campaign
 from donations.mpesa import is_configured as daraja_is_configured
@@ -14,11 +15,16 @@ from .models import Founder
 
 
 def home(request):
+    now = timezone.now()
+    active_campaigns = Campaign.objects.filter(is_active=True).filter(
+        Q(starts_at__isnull=True) | Q(starts_at__lte=now),
+        Q(ends_at__isnull=True) | Q(ends_at__gte=now),
+    )
     context = {
         "founders": Founder.objects.filter(is_published=True),
         "partners": Partner.objects.filter(is_approved=True),
-        "featured_campaigns": Campaign.objects.filter(is_active=True, is_featured=True),
-        "active_campaigns": Campaign.objects.filter(is_active=True),
+        "featured_campaigns": active_campaigns.filter(is_featured=True),
+        "active_campaigns": active_campaigns,
         "published_stories": Story.objects.filter(is_published=True).select_related("author"),
         "daraja_ready": daraja_is_configured(),
         "message_delivery_configured": settings.MESSAGE_DELIVERY_CONFIGURED,
