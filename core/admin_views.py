@@ -57,6 +57,7 @@ def dashboard(request):
         )
 
     User = get_user_model()
+    donor_accounts = User.objects.filter(is_staff=False, is_superuser=False)
     pending_volunteers = VolunteerApplication.objects.filter(status=VolunteerApplication.Status.SUBMITTED).count()
     new_enquiries = Enquiry.objects.filter(status=Enquiry.Status.NEW).count()
     new_partner_inquiries = PartnerInquiry.objects.filter(status=PartnerInquiry.Status.NEW).count()
@@ -72,7 +73,7 @@ def dashboard(request):
         "campaign_count": active_campaign_count,
         "donation_total": donation_total,
         "donation_count": Donation.objects.filter(status=Donation.Status.SUCCEEDED).count(),
-        "registered_donors": Donation.objects.filter(donor__isnull=False).values("donor_id").distinct().count(),
+        "registered_donors": donor_accounts.count(),
         "total_volunteers": VolunteerApplication.objects.filter(status=VolunteerApplication.Status.APPROVED).count(),
         "pending_volunteers": pending_volunteers,
         "mpesa_success_count": Donation.objects.filter(
@@ -85,10 +86,9 @@ def dashboard(request):
         "new_partner_inquiries": new_partner_inquiries,
         "approved_partners": Partner.objects.filter(is_approved=True).count(),
         "published_stories": Story.objects.filter(is_published=True).count(),
-        "registered_users": User.objects.count(),
         "monthly_fundraising": monthly_fundraising,
         "recent_donations": Donation.objects.select_related("campaign").order_by("-created_at")[:6],
-        "recent_registrations": User.objects.order_by("-date_joined")[:6],
+        "recent_registrations": donor_accounts.order_by("-date_joined")[:6],
         "recent_activities": LogEntry.objects.select_related("user", "content_type").order_by("-action_time")[:8],
         "notification_count": pending_volunteers + pending_donations + new_enquiries + new_partner_inquiries,
     }

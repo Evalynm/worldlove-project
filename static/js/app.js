@@ -112,7 +112,11 @@ updateActiveLink();
 document.querySelectorAll('[data-open-modal]').forEach((button) => {
   button.addEventListener('click', () => {
     const modal = document.getElementById(button.dataset.openModal);
-    if (modal && typeof modal.showModal === 'function') modal.showModal();
+    if (modal && typeof modal.showModal === 'function') {
+      const campaignSelect = modal.querySelector('[name="campaign"]');
+      if (campaignSelect) campaignSelect.value = button.dataset.campaign || '';
+      modal.showModal();
+    }
   });
 });
 
@@ -265,7 +269,7 @@ async function postJsonForm(form) {
   let csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]')?.value;
   if (!csrfToken) {
     const csrfResponse = await fetch('/contact/csrf/', { credentials: 'same-origin' });
-    if (!csrfResponse.ok) throw new Error('The secure contact service is unavailable. Please try again later.');
+    if (!csrfResponse.ok) throw new Error('The contact service could not be reached. Open the site through its Django server, then try again.');
     const csrfData = await parseJsonResponse(csrfResponse);
     csrfToken = csrfData.csrfToken;
   }
@@ -311,7 +315,7 @@ function bindAsyncForm(form, status, pendingMessage) {
 bindAsyncForm(contactForm, document.querySelector('#form-status'), 'Sending your message...');
 bindAsyncForm(document.querySelector('#partner-form'), document.querySelector('#partner-form-status'), 'Submitting your enquiry...');
 bindAsyncForm(document.querySelector('#volunteer-form'), document.querySelector('#volunteer-form-status'), 'Submitting your application...');
-bindAsyncForm(document.querySelector('#donation-form'), document.querySelector('#donation-form-status'), 'Sending a secure M-Pesa prompt...');
+bindAsyncForm(document.querySelector('#donation-form'), document.querySelector('#donation-form-status'), 'Submitting your donation...');
 const donationForm = document.querySelector('#donation-form');
 if (donationForm) {
   const paymentChoice = donationForm.querySelectorAll('[name="payment_choice"]');
@@ -334,9 +338,17 @@ if (donationForm) {
     if (manualChannelChoice) manualChannelChoice.hidden = !manual;
     referenceField.hidden = !manual;
     referenceInput.required = manual;
-    paybillInstructions.hidden = method !== 'manual_paybill';
-    tillInstructions.hidden = method !== 'manual_till';
-    submitButton.textContent = method === 'stk_push' ? 'Pay with M-Pesa' : 'Submit payment reference';
+    if (paybillInstructions) paybillInstructions.hidden = method !== 'manual_paybill';
+    if (tillInstructions) tillInstructions.hidden = method !== 'manual_till';
+    const submitLabel = submitButton.querySelector('span');
+    if (submitLabel) {
+      submitLabel.textContent = method === 'stk_push' ? 'Continue with M-Pesa' : 'Submit payment reference';
+    } else {
+      submitButton.textContent = method === 'stk_push' ? 'Pay with M-Pesa' : 'Submit payment reference';
+    }
+    donationForm.querySelectorAll('[data-amount]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(amountInput.value === button.dataset.amount));
+    });
     document.querySelectorAll('[data-manual-amount]').forEach((label) => {
       label.textContent = amountInput.value ? Number(amountInput.value).toLocaleString('en-KE') : 'your selected amount';
     });
