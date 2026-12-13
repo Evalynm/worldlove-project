@@ -298,6 +298,7 @@ function bindAsyncForm(form, status, pendingMessage) {
         return;
       }
       status.textContent = result.message;
+      if (form === contactForm) announce(result.message);
       form.reset();
     } catch (error) {
       status.textContent = error.message;
