@@ -35,17 +35,18 @@ def env_bool(name, default=False):
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or os.getenv("SECRET_KEY")
 if not SECRET_KEY:
-    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in your .env file or environment.")
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY or SECRET_KEY in your .env file or environment.")
 
-DEBUG = "RENDER" not in os.environ
+DEBUG = env_bool("DJANGO_DEBUG", default=True) and not bool(os.environ.get("RENDER"))
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
-if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
-    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
-if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
-    CSRF_TRUSTED_ORIGINS.append(f"https://{os.environ['RENDER_EXTERNAL_HOSTNAME']}")
+if RENDER_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -95,12 +96,21 @@ TEMPLATES = [
 WSGI_APPLICATION = "worldlove.wsgi.application"
 ASGI_APPLICATION = "worldlove.asgi.application"
 
-DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-    )
-}
+if os.environ.get("RENDER"):
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise ImproperlyConfigured("Set DATABASE_URL for the Render database.")
+    DATABASES = {
+        "default": dj_database_url.parse(database_url, conn_max_age=600),
+    }
+else:
+    # Local development defaults to SQLite. DATABASE_URL can point to XAMPP MySQL.
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+            conn_max_age=600,
+        )
+    }
 if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql":
     database_options = DATABASES["default"].setdefault("OPTIONS", {})
     database_options.setdefault("charset", "utf8mb4")
