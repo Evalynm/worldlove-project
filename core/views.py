@@ -24,7 +24,7 @@ def home(request):
         "founders": Founder.objects.filter(is_published=True),
         "partners": Partner.objects.filter(is_approved=True),
         "featured_campaigns": active_campaigns.filter(is_featured=True),
-        "active_campaigns": active_campaigns.filter(is_featured=False),
+        "active_campaigns": active_campaigns,
         "published_stories": Story.objects.filter(is_published=True).select_related("author"),
         "daraja_ready": daraja_is_configured(),
         "message_delivery_configured": settings.MESSAGE_DELIVERY_CONFIGURED,

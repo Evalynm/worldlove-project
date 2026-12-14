@@ -3,11 +3,13 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .forms import RegistrationForm
 
 
+@never_cache
 def register(request):
     if request.user.is_authenticated:
         return redirect("profile")
@@ -20,6 +22,7 @@ def register(request):
     return render(request, "accounts/register.html", {"form": form})
 
 
+@never_cache
 def sign_in(request):
     if request.user.is_authenticated:
         return redirect("profile")
@@ -37,6 +40,7 @@ def sign_out(request):
 
 
 @login_required
+@never_cache
 def profile(request):
     donations = request.user.donations.select_related("campaign")[:10]
     return render(request, "accounts/profile.html", {"donations": donations})

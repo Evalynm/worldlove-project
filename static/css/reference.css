@@ -56,7 +56,7 @@ body { background: var(--white); color: var(--ink); }
 .intro {
   color: white;
   border-bottom: 3px solid #fff;
-  background: #0b3d69 url("../images/children-mountain-horizon.png") center 54% / cover no-repeat;
+  background: #0b3d69 url("../images/children-mountain-horizon.webp") center 54% / cover no-repeat;
   background-blend-mode: multiply;
 }
 .intro-grid { padding-top: 80px; }
@@ -617,7 +617,7 @@ body { background: var(--white); color: var(--ink); }
   overflow: hidden;
   background-color: #082f5b;
   background-image: linear-gradient(105deg, rgba(4, 34, 67, .68), rgba(4, 43, 81, .58)),
-    url("../images/children-mountain-horizon.png");
+    url("../images/children-mountain-horizon.webp");
   background-size: cover;
   background-position: center 56%;
   color: #fff;
@@ -1299,7 +1299,7 @@ body { background: var(--white); color: var(--ink); }
 .site-footer {
   background-color: #082f5b;
   background-image: linear-gradient(105deg, rgba(4, 34, 67, .68), rgba(4, 43, 81, .58)),
-    url("../images/children-mountain-horizon.png");
+    url("../images/children-mountain-horizon.webp");
   background-size: cover;
   background-position: center 56%;
 }
@@ -1361,7 +1361,7 @@ body { background: var(--white); color: var(--ink); }
   .founders-heading > p { max-width: 480px; }
 }
 /* Centered home hero inspired by the supplied reference. */
-.home-hero-visual { position: relative; background: url("../images/volunteer-celebration.png") center 43% / cover no-repeat; }
+.home-hero-visual { position: relative; background: url("../images/volunteer-celebration.webp") center 43% / cover no-repeat; }
 .hero { min-height: 575px; height: min(680px, calc(100svh - 120px)); justify-content: center; text-align: center; background: transparent; }
 .hero-image { display: none; }
 .hero-shade { background: rgba(8, 29, 35, .56); }
@@ -1440,3 +1440,14 @@ body { background: var(--white); color: var(--ink); }
 .hero-content { position: relative; z-index: 2; }
 @keyframes hero-photo-rotation { 0%, 30% { opacity: 1; } 33.333%, 97% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hero-image { animation: none; } }
+
+/* Footer link columns follow the compact grouped navigation in the footer reference. */
+.site-footer .footer-main { grid-template-columns: minmax(170px, .9fr) minmax(220px, 1.1fr) minmax(420px, 2fr); column-gap: clamp(22px, 4vw, 54px); }
+.site-footer .footer-links { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: initial; gap: clamp(16px, 2vw, 28px); }
+.site-footer .footer-links > div { gap: 12px; }
+.site-footer .footer-links > div > span { margin-bottom: 7px; color: #8bcafa; font-size: 10px; }
+.site-footer .footer-links a { color: rgba(255,255,255,.84); font-size: 12px; line-height: 1.55; }
+@media (max-width: 1040px) { .site-footer .footer-main { grid-template-columns: minmax(170px, .8fr) minmax(220px, 1fr); } .site-footer .footer-links { grid-column: 1 / -1; max-width: none; } }
+@media (max-width: 650px) { .site-footer .footer-main { grid-template-columns: minmax(0, 1fr); } .site-footer .footer-links { grid-column: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; } }
+@media (min-width: 651px) { .site-footer .footer-bottom > a:last-child { margin-right: 190px; } }
+@media (max-width: 650px) { .site-footer .footer-bottom { padding-bottom: 88px; } }

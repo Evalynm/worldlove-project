@@ -1586,3 +1586,12 @@ html { scroll-behavior: smooth; }
   .donation-progress-steps > span { font-size: 8px; }
   .donation-status-card .donation-receipt-details div { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* Keep the photo background while presenting footer navigation in clear columns. */
+.site-footer .footer-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+.site-footer .footer-links > div { min-width: 0; gap: 12px; }
+.site-footer .footer-links > div > span { margin-bottom: 7px; color: #8bcafa; font-size: 10px; }
+.site-footer .footer-links a { color: rgba(255,255,255,.86); font-size: 12px; line-height: 1.55; }
+@media (max-width: 560px) { .site-footer .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; } }
+@media (min-width: 561px) { .site-footer .footer-bottom > a:last-child { margin-right: 190px; } }
+@media (max-width: 560px) { .site-footer .footer-bottom { padding-bottom: 88px; } }
