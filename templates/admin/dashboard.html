@@ -19,6 +19,7 @@
 
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="dashboard-nav">
+        <a class="dashboard-nav-link" href="{% url 'admin:donations_donorapplication_changelist' %}"><span class="nav-icon" aria-hidden="true">✓</span> Donor applications{% if pending_donor_applications %}<span class="nav-count">{{ pending_donor_applications }}</span>{% endif %}</a>
         <a class="dashboard-nav-link is-active" href="{% url 'admin_dashboard' %}" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
         <a class="dashboard-nav-link" href="{% url 'admin:donations_donation_changelist' %}"><span class="nav-icon" aria-hidden="true">♡</span> Donations</a>
         <a class="dashboard-nav-link" href="{% url 'admin:donations_mpesacallbackevent_changelist' %}"><span class="nav-icon" aria-hidden="true">↻</span> M-Pesa callbacks</a>
@@ -74,6 +75,7 @@
         </section>
 
         <section class="review-queue-grid" id="review-queues" aria-label="Records that need review">
+          <a class="review-queue" href="{% url 'admin:donations_donorapplication_changelist' %}"><span class="queue-icon queue-icon-orange">✓</span><span><strong>{{ pending_donor_applications }} pending</strong><small>Donor applications</small></span><b aria-hidden="true">→</b></a>
           <a class="review-queue" href="{% url 'admin:donations_donation_changelist' %}"><span class="queue-icon queue-icon-orange">…</span><span><strong>{{ pending_donations }} pending</strong><small>Payments awaiting confirmation</small></span><b aria-hidden="true">→</b></a>
           <a class="review-queue" href="{% url 'admin:volunteers_volunteerapplication_changelist' %}"><span class="queue-icon queue-icon-blue">✳</span><span><strong>{{ pending_volunteers }} pending</strong><small>Volunteer applications</small></span><b aria-hidden="true">→</b></a>
           <a class="review-queue" href="{% url 'admin:contact_enquiry_changelist' %}"><span class="queue-icon queue-icon-green">✉</span><span><strong>{{ new_enquiries }} new</strong><small>Contact enquiries</small></span><b aria-hidden="true">→</b></a>

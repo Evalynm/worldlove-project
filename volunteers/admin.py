@@ -11,9 +11,8 @@ class VolunteerApplicationAdmin(admin.ModelAdmin):
     list_display = ("full_name", "email_link", "phone_link", "location", "status", "submitted_at")
     list_filter = ("status", "submitted_at")
     search_fields = ("full_name", "email", "phone", "location", "skills")
-    list_editable = ("status",)
     readonly_fields = ("submitted_at", "reviewed_at")
-    actions = ("approve_applications", "reject_applications")
+    actions = ("mark_reviewing", "approve_applications", "reject_applications")
 
     @admin.display(description="Email", ordering="email")
     def email_link(self, obj):
@@ -22,6 +21,13 @@ class VolunteerApplicationAdmin(admin.ModelAdmin):
     @admin.display(description="Phone", ordering="phone")
     def phone_link(self, obj):
         return format_html('<a href="tel:{}">{}</a>', obj.phone, obj.phone)
+
+    @admin.action(description="Mark selected applicants as reviewing", permissions=("change",))
+    def mark_reviewing(self, request, queryset):
+        updated = queryset.exclude(
+            status__in=(VolunteerApplication.Status.APPROVED, VolunteerApplication.Status.DECLINED)
+        ).update(status=VolunteerApplication.Status.REVIEWING, reviewed_at=timezone.now())
+        self.message_user(request, f"Marked {updated} volunteer application(s) as reviewing.", messages.SUCCESS)
 
     @admin.action(description="Approve selected applicants", permissions=("change",))
     def approve_applications(self, request, queryset):

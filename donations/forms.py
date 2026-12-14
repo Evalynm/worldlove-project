@@ -9,6 +9,7 @@ from .models import Donation
 
 
 class DonationForm(forms.ModelForm):
+    donor_email = forms.EmailField(required=True)
     payment_method = forms.ChoiceField(choices=(), initial=Donation.PaymentMethod.STK_PUSH)
     transaction_reference = forms.CharField(required=False, max_length=24, strip=True)
     show_in_recent_donations = forms.BooleanField(required=False)

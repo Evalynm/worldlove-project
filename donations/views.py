@@ -12,11 +12,30 @@ from django.views.decorators.http import require_POST
 
 from core.request_data import InvalidPayload, request_data
 
+from .application_forms import DonorApplicationForm
 from .forms import DonationForm
-from .models import Donation, MpesaCallbackEvent
+from .models import Donation, DonorApplication, MpesaCallbackEvent
 from .mpesa import DarajaError, is_configured, query_stk_status, start_stk_push
 
 logger = logging.getLogger(__name__)
+
+
+@require_POST
+def submit_donor_application(request):
+    try:
+        payload = request_data(request)
+    except InvalidPayload as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+
+    form = DonorApplicationForm(payload)
+    if not form.is_valid():
+        return JsonResponse({"ok": False, "errors": form.errors.get_json_data()}, status=400)
+
+    form.save()
+    return JsonResponse(
+        {"ok": True, "message": "Your donor application has been sent for review. We will contact you after the team reviews it."},
+        status=201,
+    )
 
 
 @require_POST
@@ -32,6 +51,21 @@ def create_donation(request):
     form = DonationForm(payload)
     if not form.is_valid():
         return JsonResponse({"ok": False, "errors": form.errors.get_json_data()}, status=400)
+    email = form.cleaned_data["donor_email"].strip()
+    phone = form.cleaned_data["phone_number"]
+    approved = DonorApplication.objects.filter(
+        email__iexact=email,
+        phone_number=phone,
+        status=DonorApplication.Status.APPROVED,
+    ).exists()
+    if not approved:
+        return JsonResponse(
+            {
+                "ok": False,
+                "message": "A donor application must be approved before donating. Apply with this email address and phone number, then try again after approval.",
+            },
+            status=403,
+        )
     method = form.cleaned_data["payment_method"]
     if method == Donation.PaymentMethod.STK_PUSH and not is_configured():
         return JsonResponse(

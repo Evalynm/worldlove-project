@@ -315,6 +315,7 @@ function bindAsyncForm(form, status, pendingMessage) {
 bindAsyncForm(contactForm, document.querySelector('#form-status'), 'Sending your message...');
 bindAsyncForm(document.querySelector('#partner-form'), document.querySelector('#partner-form-status'), 'Submitting your enquiry...');
 bindAsyncForm(document.querySelector('#volunteer-form'), document.querySelector('#volunteer-form-status'), 'Submitting your application...');
+bindAsyncForm(document.querySelector('#donor-application-form'), document.querySelector('#donor-application-status'), 'Submitting your donor application...');
 bindAsyncForm(document.querySelector('#donation-form'), document.querySelector('#donation-form-status'), 'Submitting your donation...');
 const donationForm = document.querySelector('#donation-form');
 if (donationForm) {

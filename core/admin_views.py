@@ -11,7 +11,7 @@ from django.db.models.functions import TruncMonth
 
 from campaigns.models import Campaign
 from contact.models import Enquiry
-from donations.models import Donation
+from donations.models import Donation, DonorApplication
 from partners.models import Partner, PartnerInquiry
 from stories.models import Story
 from volunteers.models import VolunteerApplication
@@ -62,6 +62,9 @@ def dashboard(request):
     new_enquiries = Enquiry.objects.filter(status=Enquiry.Status.NEW).count()
     new_partner_inquiries = PartnerInquiry.objects.filter(status=PartnerInquiry.Status.NEW).count()
     pending_donations = Donation.objects.filter(status=Donation.Status.PENDING).count()
+    pending_donor_applications = DonorApplication.objects.filter(
+        status=DonorApplication.Status.SUBMITTED
+    ).count()
     donation_total = Donation.objects.filter(status=Donation.Status.SUCCEEDED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     active_campaign_count = Campaign.objects.filter(is_active=True).filter(
         Q(starts_at__isnull=True) | Q(starts_at__lte=timezone.now()),
@@ -80,6 +83,7 @@ def dashboard(request):
             status=Donation.Status.SUCCEEDED, payment_method=Donation.PaymentMethod.STK_PUSH
         ).count(),
         "pending_donations": pending_donations,
+        "pending_donor_applications": pending_donor_applications,
         "failed_donations": Donation.objects.filter(status=Donation.Status.FAILED).count(),
         "new_volunteers": pending_volunteers,
         "new_enquiries": new_enquiries,
@@ -90,6 +94,6 @@ def dashboard(request):
         "recent_donations": Donation.objects.select_related("campaign").order_by("-created_at")[:6],
         "recent_registrations": donor_accounts.order_by("-date_joined")[:6],
         "recent_activities": LogEntry.objects.select_related("user", "content_type").order_by("-action_time")[:8],
-        "notification_count": pending_volunteers + pending_donations + new_enquiries + new_partner_inquiries,
+        "notification_count": pending_volunteers + pending_donor_applications + pending_donations + new_enquiries + new_partner_inquiries,
     }
     return render(request, "admin/dashboard.html", context)

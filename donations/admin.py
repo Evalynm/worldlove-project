@@ -6,7 +6,42 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
 
-from .models import Donation, MpesaCallbackEvent
+from .models import Donation, DonorApplication, MpesaCallbackEvent
+
+
+@admin.register(DonorApplication)
+class DonorApplicationAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "email", "phone_number", "status", "submitted_at", "reviewed_at")
+    list_filter = ("status", "submitted_at")
+    search_fields = ("full_name", "email", "phone_number")
+    readonly_fields = ("submitted_at", "reviewed_at")
+    actions = ("approve_applications", "decline_applications", "mark_reviewing")
+
+    @admin.action(description="Approve selected donor applications", permissions=("change",))
+    def approve_applications(self, request, queryset):
+        updated = queryset.exclude(status=DonorApplication.Status.DECLINED).update(
+            status=DonorApplication.Status.APPROVED, reviewed_at=timezone.now()
+        )
+        self.message_user(request, f"Approved {updated} donor application(s).", messages.SUCCESS)
+
+    @admin.action(description="Decline selected donor applications", permissions=("change",))
+    def decline_applications(self, request, queryset):
+        updated = queryset.exclude(status=DonorApplication.Status.DECLINED).update(
+            status=DonorApplication.Status.DECLINED, reviewed_at=timezone.now()
+        )
+        self.message_user(request, f"Declined {updated} donor application(s).", messages.SUCCESS)
+
+    @admin.action(description="Mark selected applications as reviewing", permissions=("change",))
+    def mark_reviewing(self, request, queryset):
+        updated = queryset.exclude(status__in=(DonorApplication.Status.APPROVED, DonorApplication.Status.DECLINED)).update(
+            status=DonorApplication.Status.REVIEWING, reviewed_at=timezone.now()
+        )
+        self.message_user(request, f"Marked {updated} donor application(s) as reviewing.", messages.SUCCESS)
+
+    def save_model(self, request, obj, form, change):
+        if change and "status" in form.changed_data:
+            obj.reviewed_at = timezone.now()
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(Donation)

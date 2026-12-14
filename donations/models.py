@@ -6,6 +6,30 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
+class DonorApplication(models.Model):
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", "Submitted"
+        REVIEWING = "reviewing", "Reviewing"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    full_name = models.CharField(max_length=160)
+    email = models.EmailField()
+    phone_number = models.CharField(max_length=24)
+    message = models.TextField(max_length=1000, blank=True)
+    consent_to_contact = models.BooleanField(default=False)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SUBMITTED, db_index=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    admin_notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ("-submitted_at",)
+
+    def __str__(self):
+        return f"{self.full_name} - {self.get_status_display()}"
+
+
 class Donation(models.Model):
     class PaymentMethod(models.TextChoices):
         STK_PUSH = "stk_push", "M-Pesa Express"
